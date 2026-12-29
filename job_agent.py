@@ -1,5 +1,7 @@
-import os, smtplib, anthropic
+import os, smtplib
 from email.message import EmailMessage
+from google import genai
+from google.genai import types
 
 PROMPT = """Find up to 15 job leads posted in the past 24 hours.
 Sources: Jobright, LinkedIn, Indeed, plus company career pages.
@@ -12,14 +14,18 @@ or the recruiter name cannot be verified. No search-result pages.
 For each lead give: company, title, pay, type, posted date,
 recruiter or contact, direct link."""
 
-client = anthropic.Anthropic()
-resp = client.messages.create(
-    model=os.environ.get("CLAUDE_MODEL", "claude-sonnet-4-5"),
-    max_tokens=4000,
-    tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 15}],
-    messages=[{"role": "user", "content": PROMPT}],
+client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+resp = client.models.generate_content(
+    model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
+    contents=PROMPT,
+    config=types.GenerateContentConfig(
+        tools=[
+            types.Tool(google_search=types.GoogleSearch()),
+            types.Tool(url_context=types.UrlContext()),
+        ]
+    ),
 )
-body = "\n".join(b.text for b in resp.content if b.type == "text")
+body = resp.text or "No verified leads found today."
 
 msg = EmailMessage()
 msg["Subject"] = "Fresh contract and part-time leads"
