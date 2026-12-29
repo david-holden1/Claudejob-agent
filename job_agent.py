@@ -21,7 +21,6 @@ resp = client.models.generate_content(
     config=types.GenerateContentConfig(
         tools=[
             types.Tool(google_search=types.GoogleSearch()),
-            types.Tool(url_context=types.UrlContext()),
         ]
     ),
 )
